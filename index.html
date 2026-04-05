@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>テトリス</title>
     <style>
         * {
@@ -11,42 +11,75 @@
             box-sizing: border-box;
         }
 
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+
         body {
             font-family: 'Arial', sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            flex-direction: column;
             overflow: hidden;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
         }
 
-        .game-container {
+        .game-header {
             display: flex;
-            gap: 20px;
-            padding: 20px;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
             background: rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
             backdrop-filter: blur(10px);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+        }
+
+        .score-info, .level-info {
+            color: white;
+            text-align: center;
+        }
+
+        .score-info h3, .level-info h3 {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 2px;
+        }
+
+        .score-info .value, .level-info .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .game-main {
+            display: flex;
+            flex: 1;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding: 10px;
+            overflow: hidden;
         }
 
         .game-board {
             display: grid;
-            grid-template-columns: repeat(10, 30px);
-            grid-template-rows: repeat(20, 30px);
+            grid-template-columns: repeat(10, 1fr);
+            grid-template-rows: repeat(20, 1fr);
             gap: 1px;
             background: rgba(0, 0, 0, 0.3);
             border: 2px solid rgba(255, 255, 255, 0.3);
             border-radius: 10px;
-            padding: 5px;
+            padding: 3px;
+            aspect-ratio: 10/20;
+            max-height: 100%;
+            max-width: 100%;
         }
 
         .cell {
-            width: 30px;
-            height: 30px;
             background: rgba(255, 255, 255, 0.1);
-            border-radius: 3px;
+            border-radius: 2px;
             transition: all 0.1s;
         }
 
@@ -62,58 +95,62 @@
         .cell.J { background: #0000f0; box-shadow: inset 0 0 10px rgba(0, 0, 240, 0.5); }
         .cell.L { background: #f0a000; box-shadow: inset 0 0 10px rgba(240, 160, 0, 0.5); }
 
-        .info-panel {
+        .side-panel {
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 10px;
             color: white;
-            min-width: 150px;
+            min-width: 80px;
         }
 
-        .info-box {
+        .next-piece-container {
             background: rgba(255, 255, 255, 0.1);
-            padding: 15px;
+            padding: 10px;
             border-radius: 10px;
             text-align: center;
         }
 
-        .info-box h3 {
-            font-size: 14px;
-            margin-bottom: 10px;
+        .next-piece-container h3 {
+            font-size: 11px;
             opacity: 0.8;
-        }
-
-        .info-box .value {
-            font-size: 24px;
-            font-weight: bold;
+            margin-bottom: 5px;
         }
 
         .next-piece {
             display: grid;
-            grid-template-columns: repeat(4, 20px);
-            grid-template-rows: repeat(4, 20px);
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
             gap: 1px;
-            margin: 10px auto;
-            width: fit-content;
+            margin: 0 auto;
+            width: 60px;
+            aspect-ratio: 1;
         }
 
         .next-piece .cell {
-            width: 20px;
-            height: 20px;
+            border-radius: 2px;
+        }
+
+        .game-controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 10px 15px;
+            padding-bottom: calc(10px + env(safe-area-inset-bottom));
+            flex-shrink: 0;
         }
 
         .controls {
             display: grid;
-            grid-template-columns: repeat(3, 60px);
-            grid-template-rows: repeat(4, 60px);
-            gap: 10px;
-            margin-top: 10px;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            max-width: 300px;
+            margin: 0 auto;
         }
 
         .control-btn {
             background: rgba(255, 255, 255, 0.2);
             border: none;
-            border-radius: 10px;
+            border-radius: 12px;
             color: white;
             font-size: 24px;
             cursor: pointer;
@@ -121,6 +158,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            aspect-ratio: 1;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .control-btn:active {
@@ -157,41 +196,10 @@
 
         .control-btn.start {
             grid-column: 1 / -1;
-            grid-row: 4;
+            grid-row: 3;
             background: rgba(0, 255, 100, 0.3);
-            font-size: 16px;
-        }
-
-        @media (max-width: 600px) {
-            .game-container {
-                flex-direction: column;
-                padding: 10px;
-            }
-
-            .game-board {
-                grid-template-columns: repeat(10, 25px);
-                grid-template-rows: repeat(20, 25px);
-            }
-
-            .cell {
-                width: 25px;
-                height: 25px;
-            }
-
-            .info-panel {
-                flex-direction: row;
-                flex-wrap: wrap;
-                justify-content: center;
-            }
-
-            .controls {
-                grid-template-columns: repeat(3, 50px);
-                grid-template-rows: repeat(4, 50px);
-            }
-
-            .control-btn {
-                font-size: 20px;
-            }
+            font-size: 14px;
+            grid-row: 3;
         }
 
         .game-over {
@@ -200,11 +208,12 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.8);
+            background: rgba(0, 0, 0, 0.9);
             display: flex;
             justify-content: center;
             align-items: center;
             z-index: 1000;
+            padding: 20px;
         }
 
         .game-over-content {
@@ -213,16 +222,18 @@
             border-radius: 20px;
             text-align: center;
             color: #333;
+            max-width: 300px;
+            width: 100%;
         }
 
         .game-over h2 {
-            font-size: 32px;
-            margin-bottom: 20px;
+            font-size: 28px;
+            margin-bottom: 15px;
             color: #f44336;
         }
 
         .game-over p {
-            font-size: 18px;
+            font-size: 16px;
             margin-bottom: 20px;
         }
 
@@ -230,11 +241,12 @@
             background: #4CAF50;
             color: white;
             border: none;
-            padding: 15px 30px;
-            font-size: 18px;
+            padding: 12px 24px;
+            font-size: 16px;
             border-radius: 10px;
             cursor: pointer;
             transition: background 0.3s;
+            width: 100%;
         }
 
         .game-over button:hover {
@@ -244,32 +256,66 @@
         .hidden {
             display: none !important;
         }
+
+        @media (min-width: 600px) {
+            .game-container {
+                flex-direction: row;
+                padding: 20px;
+            }
+
+            .game-board {
+                width: 300px;
+                height: 600px;
+            }
+
+            .side-panel {
+                min-width: 150px;
+            }
+
+            .next-piece {
+                width: 80px;
+            }
+
+            .controls {
+                max-width: 400px;
+            }
+
+            .control-btn {
+                font-size: 28px;
+            }
+        }
     </style>
 </head>
 <body>
-    <div class="game-container">
+    <div class="game-header">
+        <div class="score-info">
+            <h3>スコア</h3>
+            <div class="value" id="score">0</div>
+        </div>
+        <div class="level-info">
+            <h3>レベル</h3>
+            <div class="value" id="level">1</div>
+        </div>
+    </div>
+
+    <div class="game-main">
         <div class="game-board" id="gameBoard"></div>
-        <div class="info-panel">
-            <div class="info-box">
-                <h3>スコア</h3>
-                <div class="value" id="score">0</div>
-            </div>
-            <div class="info-box">
-                <h3>レベル</h3>
-                <div class="value" id="level">1</div>
-            </div>
-            <div class="info-box">
+        <div class="side-panel">
+            <div class="next-piece-container">
                 <h3>次のブロック</h3>
                 <div class="next-piece" id="nextPiece"></div>
             </div>
-            <div class="controls">
-                <button class="control-btn rotate" id="rotateBtn">↻</button>
-                <button class="control-btn left" id="leftBtn">←</button>
-                <button class="control-btn down" id="downBtn">↓</button>
-                <button class="control-btn right" id="rightBtn">→</button>
-                <button class="control-btn drop" id="dropBtn">⬇</button>
-                <button class="control-btn start" id="startBtn">スタート / リセット</button>
-            </div>
+        </div>
+    </div>
+
+    <div class="game-controls">
+        <div class="controls">
+            <button class="control-btn rotate" id="rotateBtn">↻</button>
+            <button class="control-btn left" id="leftBtn">←</button>
+            <button class="control-btn down" id="downBtn">↓</button>
+            <button class="control-btn right" id="rightBtn">→</button>
+            <button class="control-btn drop" id="dropBtn">⬇</button>
+            <button class="control-btn start" id="startBtn">スタート / リセット</button>
         </div>
     </div>
 
@@ -284,7 +330,6 @@
     <script>
         const COLS = 10;
         const ROWS = 20;
-        const BLOCK_SIZE = 30;
 
         const SHAPES = {
             I: [[1, 1, 1, 1]],
@@ -581,6 +626,17 @@
         document.getElementById('rotateBtn').addEventListener('click', rotate);
         document.getElementById('dropBtn').addEventListener('click', drop);
         document.getElementById('startBtn').addEventListener('click', resetGame);
+
+        // Prevent zoom on double tap
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        let lastTouchEnd = 0;
 
         // Keyboard Controls
         document.addEventListener('keydown', (e) => {
